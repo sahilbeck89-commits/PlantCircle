@@ -1,36 +1,101 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PlantCircle
 
-## Getting Started
+**Shared plant care, one scan away.**
 
-First, run the development server:
+PlantCircle is a community-based plant-care platform designed for hostels, colleges, classrooms, offices, and shared living spaces. Every plant receives a unique QR code—anyone scanning that QR code can view its public care card and record watering without creating an account.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Key Features
+
+- **Public QR Plant Care Cards (`/p/[slug]`)**: Mobile-first care cards accessible without login, displaying watering/sunlight requirements, last-watered history, and a one-tap **"I watered it"** action.
+- **Double-Watering Protection**: Surfaces recently-watered status (`"Already watered 2 hours ago. Skip today!"`) so community members avoid accidental overwatering.
+- **Personalized Dashboard (`/dashboard`)**: Overview metrics, prioritized attention queue (overdue and due-today plants), illustrative weather advisory, and filterable plant collection.
+- **Community Groups & Profiles (`/groups`, `/plants`, `/profile`)**: Shared spaces for coordinating care across roommates, labs, and teams.
+- **Clean Data-Access Boundary**: All frontend data calls live in `apps/web/lib/data.ts`, ready to swap from mock data to FastAPI endpoints without modifying UI components.
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+| --- | --- |
+| **Frontend** | Next.js (App Router), TypeScript, Tailwind CSS, Lucide Icons |
+| **Backend (Planned)** | Python FastAPI |
+| **Database (Planned)** | Supabase PostgreSQL |
+| **Authentication (Planned)** | Supabase Auth |
+| **Version Control** | Git & GitHub |
+
+---
+
+## Repository Structure
+
+```text
+PlantCircle/
+│
+├── apps/
+│   ├── web/                 # Next.js frontend (Stage 1 complete)
+│   └── api/                 # FastAPI backend (placeholder for next phase)
+│
+├── docs/
+│   ├── architecture.md
+│   ├── database-schema.md
+│   └── api-documentation.md
+│
+├── .gitignore
+├── .env.example
+├── README.md
+└── package.json
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Installation
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Prerequisites
 
-## Learn More
+- **Node.js** 20+ and **npm**
+- **Python** 3.11+ (for future `apps/api` backend development)
 
-To learn more about Next.js, take a look at the following resources:
+### 1. Clone and configure environment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+git clone <your-repo-url>
+cd PlantCircle
+cp .env.example apps/web/.env.local
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 2. Install frontend dependencies
 
-## Deploy on Vercel
+```bash
+npm --prefix apps/web install
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Development Commands
+
+Run commands from the repository root:
+
+```bash
+# Start Next.js development server (http://localhost:3000)
+npm run dev
+
+# Run TypeScript typecheck
+npm run typecheck
+
+# Run ESLint
+npm run lint
+
+# Build production bundle
+npm run build
+```
+
+---
+
+## Roadmap
+
+- **Stage 1 (Complete)**: Design system, landing page, auth UI, dashboard, and public QR care card (`/p/[slug]`) with mock data.
+- **Stage 2**: Full My Plants listing, individual plant detail pages, care schedules, care history timeline, and printable QR tags.
+- **Stage 3**: Groups management, group members, shared plants, and invite links.
+- **Stage 4**: Printable A4 QR sheets, community help posts, photo uploads, and FastAPI + Supabase integration.

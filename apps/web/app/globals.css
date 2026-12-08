@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  --pc-bg: #F7F8F2;
+  --pc-surface: #FFFFFF;
+  --pc-surface-warm: #F1F3EA;
+  --pc-primary: #245C43;
+  --pc-primary-hover: #1D4B36;
+  --pc-secondary: #A8BFA3;
+  --pc-accent: #E8C978;
+  --pc-text: #26352B;
+  --pc-text-muted: #5A6B5F;
+  --pc-text-subtle: #7C8B80;
+  --pc-border: #E4E7DC;
+  --pc-border-strong: #D2D8C8;
+}
+
+@theme inline {
+  --color-background: var(--pc-bg);
+  --color-foreground: var(--pc-text);
+  --color-primary: var(--pc-primary);
+  --color-secondary: var(--pc-secondary);
+  --color-accent: var(--pc-accent);
+  --color-card: var(--pc-surface);
+  --color-border: var(--pc-border);
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--pc-bg);
+  color: var(--pc-text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Oura-inspired restrained elevation system */
+.elevation-flat {
+  box-shadow: none;
+  border: 1px solid var(--pc-border);
+}
+
+.elevation-resting {
+  box-shadow: 0 2px 10px -2px rgba(38, 53, 43, 0.05), 0 1px 3px 0 rgba(38, 53, 43, 0.03);
+  border: 1px solid var(--pc-border);
+}
+
+.elevation-floating {
+  box-shadow: 0 14px 36px -10px rgba(38, 53, 43, 0.09), 0 4px 12px -4px rgba(38, 53, 43, 0.04);
+  border: 1px solid rgba(228, 231, 220, 0.9);
+}
