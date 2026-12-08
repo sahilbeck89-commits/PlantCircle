@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Sprout, Users, UserCircle, QrCode, LogOut } from "lucide-react";
+import { LayoutDashboard, Sprout, Users, Calendar, MessageSquare, UserCircle, QrCode, LogOut } from "lucide-react";
 import { PlantCircleLogo } from "@/components/shared/PlantCircleLogo";
 import { logoutUser } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,9 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/plants", label: "My Plants", icon: Sprout },
+  { href: "/schedules", label: "Schedules", icon: Calendar },
   { href: "/groups", label: "Groups", icon: Users },
+  { href: "/community", label: "Community", icon: MessageSquare },
   { href: "/profile", label: "Profile", icon: UserCircle },
 ];
 

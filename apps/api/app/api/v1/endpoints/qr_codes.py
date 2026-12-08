@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Body, Depends, Response, status
+from fastapi import APIRouter, Body, Depends, Request, Response, status
 from supabase import Client
 
 from app.core.dependencies import get_current_user, get_user_supabase_client
+from app.core.rate_limit import client_ip, qr_scan_limiter, qr_water_limiter
 from app.core.security import AuthenticatedUser
 from app.schemas.qr import (
     PublicQRScanResponse,
@@ -40,17 +41,20 @@ def get_plant_qr_code(
 
 
 @router.get("/qr/{token}/scan", response_model=PublicQRScanResponse)
-def public_scan_qr_code(token: str) -> PublicQRScanResponse:
+def public_scan_qr_code(token: str, request: Request) -> PublicQRScanResponse:
+    qr_scan_limiter.check(f"scan:{client_ip(request)}")
     return qr_service.scan_qr_token(token)
 
 
 @router.post("/qr/{token}/water", response_model=QRWateringResponse)
 def authenticated_water_by_qr(
     token: str,
+    request: Request,
     payload: QRWateringRequest | None = Body(default=None),
     current_user: AuthenticatedUser = Depends(get_current_user),
     client: Client = Depends(get_user_supabase_client),
 ) -> QRWateringResponse:
+    qr_water_limiter.check(f"water:{current_user.id}:{client_ip(request)}")
     return qr_service.water_by_qr_token(current_user, token, payload, client)
 
 

@@ -2,40 +2,114 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { MapPin, Users, Sprout, ArrowRight } from "lucide-react";
+import { MapPin, Users, Sprout, ArrowRight, Plus } from "lucide-react";
 import { Group } from "@/types";
-import { getGroups } from "@/lib/data";
+import { createGroup, getGroups } from "@/lib/data";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 
 export default function GroupsPage() {
   const [groups, setGroups] = useState<Group[] | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
-    getGroups().then((res) => {
-      if (active) setGroups(res);
-    });
+    getGroups()
+      .then((res) => {
+        if (active) setGroups(res);
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMessage(
+            err instanceof Error ? err.message : "Unable to load groups."
+          );
+        }
+      });
     return () => {
       active = false;
     };
   }, []);
+
+  async function handleCreateGroup(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setIsSaving(true);
+    setErrorMessage(null);
+    try {
+      await createGroup({ name, description, visibility: "public" });
+      setName("");
+      setDescription("");
+      setShowCreate(false);
+      const updated = await getGroups();
+      setGroups(updated);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Unable to create group."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Groups"
         subtitle="Shared spaces where your community coordinates plant watering."
+        action={
+          <Button size="sm" onClick={() => setShowCreate((prev) => !prev)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {showCreate ? "Cancel" : "Create group"}
+          </Button>
+        }
       />
 
-      {!groups ? (
+      {showCreate && (
+        <Card elevation="resting" className="p-6">
+          <form onSubmit={handleCreateGroup} className="grid gap-4 sm:grid-cols-3">
+            <Input
+              placeholder="Group name (e.g. Oakwood Lounge)"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+            <Input
+              placeholder="Location or description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? "Creating..." : "Create group"}
+            </Button>
+          </form>
+        </Card>
+      )}
+
+      {errorMessage ? (
+        <EmptyState
+          title="Unable to load groups"
+          description={errorMessage}
+          action={
+            <Link href="/login?next=/groups">
+              <Button size="sm">Sign in</Button>
+            </Link>
+          }
+        />
+      ) : !groups ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <LoadingSkeleton />
           <LoadingSkeleton />
           <LoadingSkeleton />
         </div>
-      ) : (
+      ) : groups.length > 0 ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {groups.map((group) => (
             <Card key={group.id} elevation="resting" className="p-6 space-y-4">
@@ -70,8 +144,12 @@ export default function GroupsPage() {
             </Card>
           ))}
         </div>
+      ) : (
+        <EmptyState
+          title="No groups yet"
+          description="Create a plant-care circle for your hostel, classroom, or office."
+        />
       )}
     </div>
   );
 }
-

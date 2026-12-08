@@ -1,0 +1,63 @@
+============================================================
+PlantCircle — How to Run on Localhost (Windows PowerShell)
+============================================================
+
+1. Prerequisites
+----------------
+- Node.js 20+ (with npm)
+- Python 3.12+ (or uv)
+- Environment files configured (never commit these files):
+  - apps/api/.env      (copy from apps/api/.env.example)
+  - apps/web/.env.local (with NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+
+
+2. Start the FastAPI Backend (Terminal 1)
+-----------------------------------------
+From the PlantCircle root folder:
+
+  $env:PYTHONPATH = "apps\api"
+  uv run --no-project --with fastapi --with uvicorn --with pydantic-settings --with supabase --with python-multipart --with httpx python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --env-file apps\api\.env
+
+(Alternative if using a standard Python venv without Windows App Control restrictions):
+  cd apps\api
+  python -m venv .venv
+  .venv\Scripts\Activate.ps1
+  pip install -r requirements.txt
+  uvicorn app.main:app --reload --port 8000
+
+Backend URLs:
+- API Base:      http://127.0.0.1:8000/api/v1
+- Health Check:  http://127.0.0.1:8000/health
+- Swagger Docs:  http://127.0.0.1:8000/docs
+
+
+3. Start the Next.js Frontend (Terminal 2)
+------------------------------------------
+From the PlantCircle root folder:
+
+  cd apps\web
+  $env:NEXT_TEST_WASM_DIR = (Resolve-Path "node_modules\@next\swc-wasm-nodejs").Path
+  npx.cmd next dev --webpack -p 3000
+
+(If native SWC is not blocked on your machine, you can also run):
+  npm.cmd run dev
+
+Frontend URLs:
+- Landing Page:       http://localhost:3000
+- Login / Signup:     http://localhost:3000/login  |  http://localhost:3000/signup
+- Dashboard:          http://localhost:3000/dashboard
+- My Plants:          http://localhost:3000/plants
+- Groups:             http://localhost:3000/groups
+- Profile:            http://localhost:3000/profile
+- Sample QR Card:     http://localhost:3000/p/qr_monstera_01
+
+
+4. Optional: Run Tests & Checks
+-------------------------------
+Backend unit tests (from PlantCircle root):
+  uv run --no-project --with fastapi --with pydantic-settings --with supabase --with python-multipart --with httpx --with pytest python -m pytest apps\api\tests -v
+
+Frontend TypeScript & ESLint (from PlantCircle root):
+  npm.cmd run typecheck
+  npm.cmd --prefix apps/web run lint
+

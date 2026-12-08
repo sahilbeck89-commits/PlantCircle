@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Sprout, Users, UserCircle } from "lucide-react";
+import { LayoutDashboard, Sprout, Users, Calendar, MessageSquare, UserCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/plants", label: "My Plants", icon: Sprout },
+  { href: "/plants", label: "Plants", icon: Sprout },
+  { href: "/schedules", label: "Schedules", icon: Calendar },
   { href: "/groups", label: "Groups", icon: Users },
+  { href: "/community", label: "Community", icon: MessageSquare },
   { href: "/profile", label: "Profile", icon: UserCircle },
 ];
 
@@ -20,7 +22,7 @@ export function MobileBottomNav() {
       aria-label="Mobile navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E4E7DC] bg-white/95 backdrop-blur-xs lg:hidden"
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 px-2 py-1.5">
+      <div className="mx-auto grid max-w-md grid-cols-6 px-1 py-1.5">
         {NAV_ITEMS.map((item) => {
           const isActive =
             pathname === item.href || pathname.startsWith(`${item.href}/`);

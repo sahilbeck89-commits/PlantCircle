@@ -1,0 +1,47 @@
+name: PlantCircle CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend:
+    name: FastAPI Compile & Pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r apps/api/requirements.txt
+      - name: Syntax and import check
+        run: python -m compileall -q apps/api/app
+      - name: Run pytest
+        run: python -m pytest apps/api/tests -v
+
+  frontend:
+    name: Next.js Typecheck, Lint & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install dependencies
+        run: npm --prefix apps/web ci
+      - name: TypeScript check
+        run: npm run typecheck
+      - name: ESLint
+        run: npm --prefix apps/web run lint
+      - name: Production build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder-publishable-key
+        run: npm --prefix apps/web run build
+

@@ -88,3 +88,37 @@ export interface AuthResponse {
   error?: string;
 }
 
+export type ScheduleCareType = "watering" | "fertilizing" | "pruning" | "misting" | "other";
+
+export interface CareSchedule {
+  id: string;
+  plantId: string;
+  careType: ScheduleCareType;
+  frequencyDays: number;
+  nextDueAt: string;
+  reminderEnabled: boolean;
+}
+
+export type PostType = "discussion" | "question" | "help";
+
+export interface CommunityPost {
+  id: string;
+  userId: string;
+  groupId?: string;
+  title: string;
+  content: string;
+  imageUrl?: string;
+  postType: PostType;
+  likeCount: number;
+  commentCount: number;
+  createdAt?: string;
+}
+
+export interface PostComment {
+  id: string;
+  postId: string;
+  userId: string;
+  content: string;
+  createdAt?: string;
+}
+

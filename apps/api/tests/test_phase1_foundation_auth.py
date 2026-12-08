@@ -166,6 +166,20 @@ def test_profiles_me_get_and_patch(client: TestClient) -> None:
 
 
 def test_optional_user_dependency(monkeypatch: pytest.MonkeyPatch, fake_supabase: FakeSupabaseClient) -> None:
+    from fastapi.security import HTTPAuthorizationCredentials
+    from app.core.exceptions import UnauthorizedError
+
     monkeypatch.setattr("app.core.security.create_public_supabase_client", lambda *_a, **_kw: fake_supabase)
     assert get_optional_user(None) is None
+
+    valid_user = get_optional_user(
+        HTTPAuthorizationCredentials(scheme="Bearer", credentials="valid-token-user-1")
+    )
+    assert valid_user is not None
+    assert valid_user.id == "user-1"
+
+    with pytest.raises(UnauthorizedError):
+        get_optional_user(
+            HTTPAuthorizationCredentials(scheme="Bearer", credentials="expired-token")
+        )
 

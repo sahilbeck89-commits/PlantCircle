@@ -33,16 +33,23 @@ export default function PublicCareCardPage() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([getPlantByQrToken(qrToken), isUserAuthenticated()]).then(
-      ([found, authed]) => {
+    Promise.all([getPlantByQrToken(qrToken), isUserAuthenticated()])
+      .then(([found, authed]) => {
         if (!active) return;
         setPlant(found);
         setIsAuthenticated(authed);
         setSuccessMessage(null);
         setErrorMessage(null);
         setLoadedToken(qrToken);
-      }
-    );
+      })
+      .catch((err) => {
+        if (!active) return;
+        setPlant(null);
+        setErrorMessage(
+          err instanceof Error ? err.message : "Unable to load plant care card."
+        );
+        setLoadedToken(qrToken);
+      });
 
     return () => {
       active = false;

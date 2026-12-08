@@ -2,26 +2,43 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Mail, ShieldCheck, LogOut } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ShieldCheck, LogOut } from "lucide-react";
 import { User } from "@/types";
-import { getCurrentUser } from "@/lib/data";
+import { getCurrentUser, logoutUser } from "@/lib/data";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    getCurrentUser().then((res) => {
-      if (active) setUser(res);
-    });
+    getCurrentUser()
+      .then((res) => {
+        if (active) setUser(res);
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMessage(
+            err instanceof Error ? err.message : "Unable to load profile."
+          );
+        }
+      });
     return () => {
       active = false;
     };
   }, []);
+
+  async function handleSignOut() {
+    await logoutUser();
+    router.push("/login");
+  }
 
   return (
     <div className="space-y-8">
@@ -30,7 +47,17 @@ export default function ProfilePage() {
         subtitle="Your community identity shown when you log plant care."
       />
 
-      {!user ? (
+      {errorMessage ? (
+        <EmptyState
+          title="Sign in to view your profile"
+          description={errorMessage}
+          action={
+            <Link href="/login?next=/profile">
+              <Button size="sm">Sign in</Button>
+            </Link>
+          }
+        />
+      ) : !user ? (
         <LoadingSkeleton />
       ) : (
         <Card elevation="resting" className="max-w-xl p-6 sm:p-8 space-y-6">
@@ -48,26 +75,19 @@ export default function ProfilePage() {
 
           <div className="space-y-3 border-t border-[#E4E7DC] pt-5 text-sm">
             <div className="flex items-center gap-2.5 text-[#5A6B5F]">
-              <Mail className="h-4 w-4 text-[#245C43]" aria-hidden="true" />
-              <span>{user.email}</span>
-            </div>
-            <div className="flex items-center gap-2.5 text-[#5A6B5F]">
               <ShieldCheck className="h-4 w-4 text-[#245C43]" aria-hidden="true" />
-              <span>Mock session active (FastAPI + Supabase planned)</span>
+              <span>Authenticated via Supabase Auth</span>
             </div>
           </div>
 
           <div className="pt-2">
-            <Link href="/login">
-              <Button variant="outline" size="sm">
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                Sign out
-              </Button>
-            </Link>
+            <Button variant="outline" size="sm" onClick={handleSignOut}>
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Sign out
+            </Button>
           </div>
         </Card>
       )}
     </div>
   );
 }
-

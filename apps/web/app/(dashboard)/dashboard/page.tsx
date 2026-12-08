@@ -25,15 +25,24 @@ const FILTER_OPTIONS: { value: WateringStatus | "all"; label: string }[] = [
 
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<WateringStatus | "all">("all");
   const [wateringToken, setWateringToken] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    getDashboardData().then((res) => {
-      if (active) setData(res);
-    });
+    getDashboardData()
+      .then((res) => {
+        if (active) setData(res);
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMessage(
+            err instanceof Error ? err.message : "Unable to load dashboard."
+          );
+        }
+      });
     return () => {
       active = false;
     };
@@ -58,6 +67,20 @@ export default function DashboardPage() {
     } finally {
       setWateringToken(null);
     }
+  }
+
+  if (errorMessage) {
+    return (
+      <EmptyState
+        title="Sign in to view your dashboard"
+        description={errorMessage}
+        action={
+          <Link href="/login?next=/dashboard">
+            <Button size="sm">Sign in</Button>
+          </Link>
+        }
+      />
+    );
   }
 
   if (!data) {

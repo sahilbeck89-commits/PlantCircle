@@ -31,14 +31,19 @@ apps/api/venv/
 # Environment secrets (never commit real secrets)
 .env
 .env.local
+.env.production
+.env.test
 .env.*.local
 apps/web/.env*
 apps/api/.env*
 !.env.example
 !apps/web/.env.example
 !apps/api/.env.example
+!apps/api/.env.test.example
 
-# OS & Editor
+# OS, Editor & Supabase local temp
 .DS_Store
 Thumbs.db
 *.pem
+.vscode/
+supabase/.temp/

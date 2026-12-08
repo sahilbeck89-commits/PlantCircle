@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     supabase_service_role_key: str = ""
 
     watering_cooldown_hours: int = Field(default=12, ge=0, le=720)
+    rate_limit_enabled: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",

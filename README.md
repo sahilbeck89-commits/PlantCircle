@@ -89,7 +89,21 @@ npm run lint
 
 # Build production bundle
 npm run build
+
+# Run FastAPI backend tests (from root, using Python 3.12 / uv)
+python -m pytest apps/api/tests -v
 ```
+
+*(For offline UI preview without a running backend, set `NEXT_PUBLIC_ENABLE_MOCK_FALLBACK=true` in `apps/web/.env.local`; in production, API errors are surfaced directly rather than masked by mock data.)*
+
+---
+
+## Deployment & CI/CD
+
+- **Frontend (Vercel):** Configured via [apps/web/vercel.json](apps/web/vercel.json).
+- **Backend (Render):** Configured via [render.yaml](render.yaml) (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/health`).
+- **CI Pipeline:** [.github/workflows/ci.yml](.github/workflows/ci.yml) runs Python `compileall`, `pytest`, TypeScript check, ESLint, and Next.js production build.
+- **Docs:** See [docs/deployment-guide.md](docs/deployment-guide.md), [docs/security.md](docs/security.md), and [docs/maintenance-and-monitoring.md](docs/maintenance-and-monitoring.md).
 
 ---
 
