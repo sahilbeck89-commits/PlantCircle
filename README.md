@@ -78,8 +78,11 @@ npm --prefix apps/web install
 Run commands from the repository root:
 
 ```bash
-# Start Next.js development server (http://localhost:3000)
+# Start BOTH FastAPI backend (http://127.0.0.1:8000) and Next.js frontend (http://localhost:3000)
 npm run dev
+
+# Start frontend only
+npm run dev:web
 
 # Run TypeScript typecheck
 npm run typecheck

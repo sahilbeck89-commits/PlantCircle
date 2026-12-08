@@ -11,8 +11,20 @@ PlantCircle — How to Run on Localhost (Windows PowerShell)
   - apps/web/.env.local (with NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
 
 
-2. Start the FastAPI Backend (Terminal 1)
------------------------------------------
+2. Quick Start — Run Both Backend & Frontend Together
+------------------------------------------------------
+From the PlantCircle root folder:
+
+  npm.cmd run dev
+
+This starts both the FastAPI backend (http://127.0.0.1:8000) and the Next.js
+frontend (http://localhost:3000) concurrently with labeled logs. Press Ctrl+C
+to stop both services cleanly.
+
+
+3. Manual Startup (Optional — Separate Terminals)
+------------------------------------------------
+Terminal 1 (FastAPI Backend):
 From the PlantCircle root folder:
 
   $env:PYTHONPATH = "apps\api"

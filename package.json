@@ -4,7 +4,7 @@
   "private": true,
   "description": "PlantCircle — Community-based plant-care platform monorepo",
   "scripts": {
-    "dev": "npm --prefix apps/web run dev",
+    "dev": "node scripts/dev.mjs",
     "dev:web": "npm --prefix apps/web run dev",
     "build": "npm --prefix apps/web run build",
     "build:web": "npm --prefix apps/web run build",
