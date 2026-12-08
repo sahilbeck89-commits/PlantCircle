@@ -2,12 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Heart, MessageSquare, Plus, Search } from "lucide-react";
+import { Heart, MessageSquare, Plus, Search, Trash2 } from "lucide-react";
 import { CommunityPost, PostComment, PostType } from "@/types";
 import {
   createComment,
   createPost,
+  deletePost,
   getComments,
+  getCurrentUser,
   getPosts,
   likePost,
 } from "@/lib/data";
@@ -41,6 +43,7 @@ export default function CommunityPage() {
   const [isPosting, setIsPosting] = useState(false);
 
   const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [comments, setComments] = useState<PostComment[]>([]);
   const [commentText, setCommentText] = useState("");
 
@@ -58,11 +61,15 @@ export default function CommunityPage() {
 
   useEffect(() => {
     let active = true;
-    getPosts({ postType, q: search })
-      .then((list) => {
+    Promise.all([
+      getPosts({ postType, q: search }),
+      getCurrentUser().catch(() => null),
+    ])
+      .then(([list, me]) => {
         if (active) {
           setErrorMessage(null);
           setPosts(list);
+          if (me) setCurrentUserId(me.id);
         }
       })
       .catch((err) => {
@@ -103,8 +110,22 @@ export default function CommunityPage() {
     try {
       await likePost(postId);
       await loadFeed();
-    } catch {
-      // Ignore duplicate like 409 quietly or surface via toast
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Unable to like post."
+      );
+    }
+  }
+
+  async function handleDeletePost(postId: string) {
+    if (!window.confirm("Delete this post?")) return;
+    try {
+      await deletePost(postId);
+      await loadFeed();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Unable to delete post."
+      );
     }
   }
 
@@ -279,6 +300,16 @@ export default function CommunityPage() {
                   <MessageSquare className="h-4 w-4" aria-hidden="true" />
                   <span>{post.commentCount} comments</span>
                 </button>
+                {currentUserId === post.userId && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePost(post.id)}
+                    className="ml-auto inline-flex items-center gap-1 text-[#5A6B5F] hover:text-[#9A4026] cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Delete</span>
+                  </button>
+                )}
               </div>
 
               {openCommentsId === post.id && (

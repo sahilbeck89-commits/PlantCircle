@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Plant, WateringStatus } from "@/types";
-import { createPlant, deletePlant, getPlants } from "@/lib/data";
+import { createPlant, deletePlant, getPlants, updatePlant } from "@/lib/data";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PlantCard } from "@/components/plants/PlantCard";
 import { ImageUpload } from "@/components/shared/ImageUpload";
@@ -28,6 +28,7 @@ export default function PlantsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<WateringStatus | "all">("all");
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingPlantId, setEditingPlantId] = useState<string | null>(null);
   const [plantName, setPlantName] = useState("");
   const [species, setSpecies] = useState("");
   const [intervalDays, setIntervalDays] = useState("7");
@@ -67,30 +68,48 @@ export default function PlantsPage() {
     };
   }, [statusFilter]);
 
-  async function handleAddPlant(e: React.FormEvent) {
+  async function handleSavePlant(e: React.FormEvent) {
     e.preventDefault();
     if (!plantName.trim()) return;
     setIsSaving(true);
     setErrorMessage(null);
     try {
-      await createPlant({
-        plantName,
-        species,
-        wateringIntervalDays: Number(intervalDays) || 7,
-        imageUrl,
-      });
+      if (editingPlantId) {
+        await updatePlant(editingPlantId, {
+          plantName,
+          species,
+          wateringIntervalDays: Number(intervalDays) || 7,
+        });
+      } else {
+        await createPlant({
+          plantName,
+          species,
+          wateringIntervalDays: Number(intervalDays) || 7,
+          imageUrl,
+        });
+      }
       setPlantName("");
       setSpecies("");
+      setIntervalDays("7");
       setImageUrl(undefined);
+      setEditingPlantId(null);
       setShowAddForm(false);
       await loadPlants(statusFilter);
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Unable to create plant."
+        err instanceof Error ? err.message : "Unable to save plant."
       );
     } finally {
       setIsSaving(false);
     }
+  }
+
+  function startEditPlant(plant: Plant) {
+    setEditingPlantId(plant.id);
+    setPlantName(plant.name);
+    setSpecies(plant.scientificName || "");
+    setIntervalDays(String(plant.wateringIntervalDays || 7));
+    setShowAddForm(true);
   }
 
   async function handleDeletePlant(plant: Plant) {
@@ -111,7 +130,16 @@ export default function PlantsPage() {
         title="My Plants"
         subtitle="Browse and manage shared plants across your community circles."
         action={
-          <Button size="sm" onClick={() => setShowAddForm((prev) => !prev)}>
+          <Button
+            size="sm"
+            onClick={() => {
+              setEditingPlantId(null);
+              setPlantName("");
+              setSpecies("");
+              setIntervalDays("7");
+              setShowAddForm((prev) => !prev);
+            }}
+          >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {showAddForm ? "Cancel" : "Add plant"}
           </Button>
@@ -120,7 +148,7 @@ export default function PlantsPage() {
 
       {showAddForm && (
         <Card elevation="resting" className="p-6">
-          <form onSubmit={handleAddPlant} className="grid gap-4 sm:grid-cols-3">
+          <form onSubmit={handleSavePlant} className="grid gap-4 sm:grid-cols-3">
             <Input
               placeholder="Plant name (e.g. Monstera)"
               value={plantName}
@@ -199,15 +227,26 @@ export default function PlantsPage() {
           {plants.map((plant) => (
             <div key={plant.id} className="relative group">
               <PlantCard plant={plant} />
-              <button
-                type="button"
-                onClick={() => handleDeletePlant(plant)}
-                aria-label={`Delete ${plant.name}`}
-                className="mt-2 inline-flex items-center gap-1 text-xs text-[#5A6B5F] hover:text-[#9A4026] cursor-pointer"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Remove
-              </button>
+              <div className="mt-2 flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => startEditPlant(plant)}
+                  aria-label={`Edit ${plant.name}`}
+                  className="inline-flex items-center gap-1 text-xs text-[#5A6B5F] hover:text-[#245C43] cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeletePlant(plant)}
+                  aria-label={`Delete ${plant.name}`}
+                  className="inline-flex items-center gap-1 text-xs text-[#5A6B5F] hover:text-[#9A4026] cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Remove
+                </button>
+              </div>
             </div>
           ))}
         </div>

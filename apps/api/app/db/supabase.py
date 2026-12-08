@@ -1,4 +1,4 @@
-from supabase import Client, create_client
+from supabase import Client, ClientOptions, create_client
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import DatabaseError
@@ -26,6 +26,13 @@ def create_user_supabase_client(
     if not cfg.is_supabase_configured:
         raise DatabaseError("Supabase client is not configured")
 
-    client = create_client(cfg.supabase_url, cfg.supabase_anon_key)
+    try:
+        client = create_client(
+            cfg.supabase_url,
+            cfg.supabase_anon_key,
+            options=ClientOptions(headers={"Authorization": f"Bearer {access_token}"}),
+        )
+    except TypeError:
+        client = create_client(cfg.supabase_url, cfg.supabase_anon_key)
     client.postgrest.auth(access_token)
     return client

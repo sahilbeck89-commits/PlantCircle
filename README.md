@@ -2,117 +2,144 @@
 
 **Shared plant care, one scan away.**
 
-PlantCircle is a community-based plant-care platform designed for hostels, colleges, classrooms, offices, and shared living spaces. Every plant receives a unique QR code—anyone scanning that QR code can view its public care card and record watering without creating an account.
+PlantCircle is a community-based plant-care platform designed for hostels, colleges, classrooms, offices, and shared living spaces. Every plant receives a unique QR code—anyone scanning that QR code can view its public care card, while authenticated community members can record watering, manage care schedules, coordinate in groups, and share plant-care discussions.
 
 ---
 
-## Key Features
+## 1. Key Features
 
-- **Public QR Plant Care Cards (`/p/[slug]`)**: Mobile-first care cards accessible without login, displaying watering/sunlight requirements, last-watered history, and a one-tap **"I watered it"** action.
-- **Double-Watering Protection**: Surfaces recently-watered status (`"Already watered 2 hours ago. Skip today!"`) so community members avoid accidental overwatering.
-- **Personalized Dashboard (`/dashboard`)**: Overview metrics, prioritized attention queue (overdue and due-today plants), illustrative weather advisory, and filterable plant collection.
-- **Community Groups & Profiles (`/groups`, `/plants`, `/profile`)**: Shared spaces for coordinating care across roommates, labs, and teams.
-- **Clean Data-Access Boundary**: All frontend data calls live in `apps/web/lib/data.ts`, ready to swap from mock data to FastAPI endpoints without modifying UI components.
+- **Authentication & Profiles**: Supabase Auth signup/login/logout, JWT-verified sessions, and editable user profiles with avatar uploads.
+- **Plant Management (`/plants`, `/dashboard`)**: Create, edit, filter, and delete plants with automatic QR token generation and plant photo uploads.
+- **Public QR Scan & Authenticated Watering (`/p/[qr_token]`)**: Publicly readable care cards without login; **authenticated-only** watering with atomic PostgreSQL row locking and configurable cooldown protection.
+- **Care Schedules (`/schedules`)**: Recurring watering, fertilizing, pruning, and misting reminders with pause/resume toggles.
+- **Groups & Memberships (`/groups`)**: Create public/private groups, discover/join public circles, leave groups, and enforce admin/member roles.
+- **Community Feed (`/community`)**: Create discussions, questions, and help posts with image uploads, search, type filters, likes, and comments.
 
 ---
 
-## Technology Stack
+## 2. Technology Stack
 
 | Layer | Technology |
 | --- | --- |
-| **Frontend** | Next.js (App Router), TypeScript, Tailwind CSS, Lucide Icons |
-| **Backend (Planned)** | Python FastAPI |
-| **Database (Planned)** | Supabase PostgreSQL |
-| **Authentication (Planned)** | Supabase Auth |
-| **Version Control** | Git & GitHub |
+| **Frontend** | Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Lucide Icons |
+| **Backend** | Python 3.12+, FastAPI, Pydantic v2, HTTPX, Uvicorn |
+| **Database & Storage** | Supabase PostgreSQL (RLS + `SECURITY DEFINER` RPCs), Supabase Storage |
+| **Authentication** | Supabase Auth (JWT verified server-side via `supabase.auth.get_user`) |
+| **CI/CD** | GitHub Actions, Vercel (frontend config), Render (backend config) |
 
 ---
 
-## Repository Structure
+## 3. Architecture & Folder Structure
 
 ```text
 PlantCircle/
-│
 ├── apps/
-│   ├── web/                 # Next.js frontend (Stage 1 complete)
-│   └── api/                 # FastAPI backend (placeholder for next phase)
-│
+│   ├── web/                 # Next.js frontend (App Router, Tailwind, Supabase Auth)
+│   └── api/                 # FastAPI backend (v1 routers, Pydantic schemas, services)
+├── supabase/
+│   ├── config.toml
+│   ├── migrations/          # Ordered PostgreSQL, RLS, Storage & RPC migrations (001–012)
+│   └── seed.sql
 ├── docs/
 │   ├── architecture.md
 │   ├── database-schema.md
-│   └── api-documentation.md
-│
-├── .gitignore
+│   ├── api-documentation.md
+│   ├── security.md
+│   ├── deployment-guide.md
+│   └── maintenance-and-monitoring.md
+├── scripts/dev.mjs          # Combined local dev launcher (FastAPI + Next.js)
+├── .github/workflows/ci.yml
 ├── .env.example
-├── README.md
 └── package.json
 ```
 
 ---
 
-## Installation
+## 4. Database Setup & Supabase Configuration
 
-### Prerequisites
+1. Create a Supabase project and note your **Project URL** (`https://<project-ref>.supabase.co`), **Publishable/Anon key**, and **Service Role key** (backend-only).
+2. Apply migrations `001` through `012` sequentially using the Supabase CLI (`supabase link` + `supabase db push`) or the Supabase Dashboard SQL Editor.
+3. In **Supabase Dashboard → Authentication → URL Configuration**, add `http://localhost:3000/dashboard` to your Redirect URLs.
 
-- **Node.js** 20+ and **npm**
-- **Python** 3.11+ (for future `apps/api` backend development)
+---
 
-### 1. Clone and configure environment
+## 5. Environment Configuration
 
-```bash
-git clone <your-repo-url>
-cd PlantCircle
-cp .env.example apps/web/.env.local
-```
+- **Frontend (`apps/web/.env.local`)** — copy from [apps/web/.env.example](apps/web/.env.example):
+  - `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1`
+  - `NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co`
+  - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>`
+- **Backend (`apps/api/.env`)** — copy from [apps/api/.env.example](apps/api/.env.example):
+  - `FRONTEND_URL=http://localhost:3000`
+  - `SUPABASE_URL=https://<project-ref>.supabase.co`
+  - `SUPABASE_ANON_KEY=<publishable-key>`
+  - `SUPABASE_SERVICE_ROLE_KEY=<service-role-key>` (never expose to `apps/web`)
+  - `WATERING_COOLDOWN_HOURS=12`
+  - `RATE_LIMIT_ENABLED=true`
 
-### 2. Install frontend dependencies
+---
 
-```bash
+## 6. Installation & Local Development
+
+### Frontend Installation
+```powershell
 npm --prefix apps/web install
 ```
 
+### Backend Installation
+```powershell
+cd apps/api
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+*(Note: If Windows Application Control blocks `.venv\Scripts\python.exe`, use `uv run --no-project` via the root launcher below.)*
+
+### Run Both Servers Together (Recommended)
+```powershell
+npm.cmd run dev
+```
+- Frontend: `http://localhost:3000`
+- Backend API: `http://127.0.0.1:8000`
+- Swagger UI: `http://127.0.0.1:8000/docs`
+
 ---
 
-## Development Commands
+## 7. Testing Commands
 
-Run commands from the repository root:
+```powershell
+# Backend unit & security tests (mocked Supabase)
+uv run --no-project --with fastapi --with pydantic-settings --with supabase --with python-multipart --with httpx --with pytest python -m pytest apps\api\tests -v
 
-```bash
-# Start BOTH FastAPI backend (http://127.0.0.1:8000) and Next.js frontend (http://localhost:3000)
-npm run dev
+# Live Supabase integration tests (requires apps/api/.env.test)
+$env:RUN_LIVE_SUPABASE_TESTS = "1"
+uv run --no-project --with fastapi --with pydantic-settings --with supabase --with python-multipart --with httpx --with pytest python -m pytest apps\api\tests\test_live_supabase_integration.py -v -rs
 
-# Start frontend only
-npm run dev:web
-
-# Run TypeScript typecheck
-npm run typecheck
-
-# Run ESLint
-npm run lint
-
-# Build production bundle
-npm run build
-
-# Run FastAPI backend tests (from root, using Python 3.12 / uv)
-python -m pytest apps/api/tests -v
+# Frontend TypeScript, ESLint & Build
+npm.cmd run typecheck
+npm.cmd --prefix apps/web run lint
+npm.cmd --prefix apps/web run build
 ```
 
-*(For offline UI preview without a running backend, set `NEXT_PUBLIC_ENABLE_MOCK_FALLBACK=true` in `apps/web/.env.local`; in production, API errors are surfaced directly rather than masked by mock data.)*
+---
+
+## 8. API Documentation & Security Notes
+
+- Full endpoint specs: [docs/api-documentation.md](docs/api-documentation.md)
+- Security & RLS design: [docs/security.md](docs/security.md)
+- Schema & ER diagram: [docs/database-schema.md](docs/database-schema.md)
+- Never expose `SUPABASE_SERVICE_ROLE_KEY` in `apps/web` or commit `.env` / `.env.local` / `.env.test`.
 
 ---
 
-## Deployment & CI/CD
+## 9. Screenshots
 
-- **Frontend (Vercel):** Configured via [apps/web/vercel.json](apps/web/vercel.json).
-- **Backend (Render):** Configured via [render.yaml](render.yaml) (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/health`).
-- **CI Pipeline:** [.github/workflows/ci.yml](.github/workflows/ci.yml) runs Python `compileall`, `pytest`, TypeScript check, ESLint, and Next.js production build.
-- **Docs:** See [docs/deployment-guide.md](docs/deployment-guide.md), [docs/security.md](docs/security.md), and [docs/maintenance-and-monitoring.md](docs/maintenance-and-monitoring.md).
+*(Screenshots can be added to `docs/screenshots/` after running the app locally at `http://localhost:3000` for Landing, Dashboard, and `/p/qr_monstera_01`.)*
 
 ---
 
-## Roadmap
+## 10. Known Limitations
 
-- **Stage 1 (Complete)**: Design system, landing page, auth UI, dashboard, and public QR care card (`/p/[slug]`) with mock data.
-- **Stage 2**: Full My Plants listing, individual plant detail pages, care schedules, care history timeline, and printable QR tags.
-- **Stage 3**: Groups management, group members, shared plants, and invite links.
-- **Stage 4**: Printable A4 QR sheets, community help posts, photo uploads, and FastAPI + Supabase integration.
+- Private-group join requests/approvals are not yet supported by the current `005`/`008` schema (`POST /api/v1/groups/{id}/join` returns `403` for private groups).
+- Push/email reminder delivery is not implemented; Care Schedules currently track due dates and reminder preferences in PostgreSQL.
+- Live Supabase end-to-end tests require populating `apps/api/.env.test` with an existing confirmed test user's credentials.

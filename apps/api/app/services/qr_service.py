@@ -55,7 +55,7 @@ def create_qr_code(
         logger.error("Failed checking existing QR for plant %s: %s", plant_id, type(exc).__name__)
         raise DatabaseError("Unable to inspect existing QR code") from exc
 
-    existing = existing_res.data
+    existing = existing_res.data if existing_res else None
     new_token = secrets.token_hex(24)
 
     if existing:
@@ -122,7 +122,7 @@ def get_plant_qr_code(
         logger.error("Failed fetching QR for plant %s: %s", plant_id, type(exc).__name__)
         raise DatabaseError("Unable to load QR code") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Active QR code not found for this plant")
     return _to_qr_response(res.data)
 
@@ -249,6 +249,6 @@ def delete_qr_token(
         logger.error("Failed deactivating QR token: %s", type(exc).__name__)
         raise DatabaseError("Unable to deactivate QR code") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("QR code not found or not owned by user")
 

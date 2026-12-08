@@ -52,6 +52,7 @@ class PlantResponse(BaseModel):
     last_watered_by: str | None = None
     next_watering_at: datetime | None = None
     watering_status: WateringStatus = "healthy"
+    qr_token: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

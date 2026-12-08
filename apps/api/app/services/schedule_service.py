@@ -46,7 +46,7 @@ def create_schedule(
         logger.error("Failed checking duplicate schedule: %s", type(exc).__name__)
         raise DatabaseError("Unable to validate schedule") from exc
 
-    if dup.data:
+    if dup and dup.data:
         raise ConflictError(
             f"A {payload.care_type} schedule already exists for this plant"
         )
@@ -75,7 +75,7 @@ def create_schedule(
         logger.error("Failed creating schedule: %s", type(exc).__name__)
         raise DatabaseError("Unable to create care schedule") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise DatabaseError("Unable to create care schedule")
     return _to_schedule_response(res.data[0])
 
@@ -129,7 +129,7 @@ def get_schedule(
         logger.error("Failed loading schedule %s: %s", schedule_id, type(exc).__name__)
         raise DatabaseError("Unable to load care schedule") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Care schedule not found")
     return _to_schedule_response(res.data)
 
@@ -167,7 +167,7 @@ def update_schedule(
         logger.error("Failed updating schedule %s: %s", schedule_id, type(exc).__name__)
         raise DatabaseError("Unable to update care schedule") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Care schedule not found")
     return _to_schedule_response(res.data[0])
 
@@ -190,6 +190,6 @@ def delete_schedule(
         logger.error("Failed deleting schedule %s: %s", schedule_id, type(exc).__name__)
         raise DatabaseError("Unable to delete care schedule") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Care schedule not found")
 

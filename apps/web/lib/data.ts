@@ -73,6 +73,9 @@ interface ApiProfile {
   id: string;
   username?: string | null;
   full_name: string;
+  avatar_url?: string | null;
+  bio?: string | null;
+  location?: string | null;
 }
 
 const plantsStore: Plant[] = MOCK_PLANTS.map((p) => ({ ...p }));
@@ -199,6 +202,36 @@ export async function createPlant(input: {
     { method: "POST", body: { regenerate: false } }
   );
   return mapApiPlant(created, qr.qr_token);
+}
+
+export async function updatePlant(
+  plantId: string,
+  input: {
+    plantName?: string;
+    species?: string;
+    wateringIntervalDays?: number;
+    sunlightRequirement?: string;
+  }
+): Promise<Plant> {
+  const updated = await apiRequest<ApiPlant>(
+    `/plants/${encodeURIComponent(plantId)}`,
+    {
+      method: "PATCH",
+      body: {
+        ...(input.plantName !== undefined
+          ? { plant_name: input.plantName.trim() }
+          : {}),
+        ...(input.species !== undefined ? { species: input.species.trim() } : {}),
+        ...(input.wateringIntervalDays !== undefined
+          ? { watering_interval_days: input.wateringIntervalDays }
+          : {}),
+        ...(input.sunlightRequirement !== undefined
+          ? { sunlight_requirement: input.sunlightRequirement.trim() }
+          : {}),
+      },
+    }
+  );
+  return mapApiPlant(updated);
 }
 
 export async function deletePlant(plantId: string): Promise<void> {
@@ -490,6 +523,29 @@ export async function signupUser(
   };
 }
 
+export async function getProfileDetails(): Promise<ApiProfile> {
+  return apiRequest<ApiProfile>("/profiles/me");
+}
+
+export async function updateProfile(input: {
+  fullName?: string;
+  username?: string;
+  bio?: string;
+  location?: string;
+  avatarUrl?: string;
+}): Promise<ApiProfile> {
+  return apiRequest<ApiProfile>("/profiles/me", {
+    method: "PATCH",
+    body: {
+      ...(input.fullName !== undefined ? { full_name: input.fullName.trim() } : {}),
+      ...(input.username !== undefined ? { username: input.username.trim() } : {}),
+      ...(input.bio !== undefined ? { bio: input.bio.trim() } : {}),
+      ...(input.location !== undefined ? { location: input.location.trim() } : {}),
+      ...(input.avatarUrl !== undefined ? { avatar_url: input.avatarUrl } : {}),
+    },
+  });
+}
+
 export async function logoutUser(): Promise<void> {
   if (!isSupabaseConfigured) return;
   await getSupabaseClient().auth.signOut();
@@ -668,6 +724,12 @@ export async function createPost(input: {
     commentCount: p.comment_count,
     createdAt: p.created_at || undefined,
   };
+}
+
+export async function deletePost(postId: string): Promise<void> {
+  await apiRequest(`/posts/${encodeURIComponent(postId)}`, {
+    method: "DELETE",
+  });
 }
 
 export async function likePost(postId: string): Promise<void> {

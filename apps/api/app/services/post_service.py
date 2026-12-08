@@ -79,7 +79,7 @@ def create_post(user: AuthenticatedUser, payload: PostCreate, client: Client) ->
         logger.error("Failed creating post for user %s: %s", user.id, type(exc).__name__)
         raise DatabaseError("Unable to create post") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise ForbiddenError("You do not have permission to post in this group")
     return _to_post_response(res.data[0])
 
@@ -152,7 +152,7 @@ def get_post(post_id: str, client: Client) -> PostResponse:
         logger.error("Failed loading post %s: %s", post_id, type(exc).__name__)
         raise DatabaseError("Unable to load post") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Post not found")
 
     likes_res = client.table("post_likes").select("id").eq("post_id", post_id).execute()
@@ -190,7 +190,7 @@ def update_post(
         logger.error("Failed updating post %s: %s", post_id, type(exc).__name__)
         raise DatabaseError("Unable to update post") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Post not found")
     return _to_post_response(
         res.data[0],
@@ -216,7 +216,7 @@ def delete_post(user: AuthenticatedUser, post_id: str, client: Client) -> None:
         logger.error("Failed deleting post %s: %s", post_id, type(exc).__name__)
         raise DatabaseError("Unable to delete post") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Post not found")
 
 
@@ -237,7 +237,7 @@ def create_comment(
         logger.error("Failed creating comment on post %s: %s", post_id, type(exc).__name__)
         raise DatabaseError("Unable to create comment") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise ForbiddenError("Unable to comment on this post")
     return _to_comment_response(res.data[0])
 
@@ -276,7 +276,7 @@ def update_comment(
     except Exception as exc:
         raise DatabaseError("Unable to load comment") from exc
 
-    if not existing_res.data:
+    if not existing_res or not existing_res.data:
         raise NotFoundError("Comment not found")
     if str(existing_res.data["user_id"]) != user.id:
         raise ForbiddenError("Only the comment author can edit this comment")
@@ -292,7 +292,7 @@ def update_comment(
     except Exception as exc:
         raise DatabaseError("Unable to update comment") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Comment not found")
     return _to_comment_response(res.data[0])
 
@@ -309,7 +309,7 @@ def delete_comment(user: AuthenticatedUser, comment_id: str, client: Client) -> 
     except Exception as exc:
         raise DatabaseError("Unable to load comment") from exc
 
-    if not existing_res.data:
+    if not existing_res or not existing_res.data:
         raise NotFoundError("Comment not found")
     if str(existing_res.data["user_id"]) != user.id:
         raise ForbiddenError("Only the comment author can delete this comment")
@@ -325,7 +325,7 @@ def delete_comment(user: AuthenticatedUser, comment_id: str, client: Client) -> 
     except Exception as exc:
         raise DatabaseError("Unable to delete comment") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Comment not found")
 
 
@@ -343,7 +343,7 @@ def like_post(user: AuthenticatedUser, post_id: str, client: Client) -> LikeResp
     except Exception as exc:
         raise DatabaseError("Unable to verify like state") from exc
 
-    if existing.data:
+    if existing and existing.data:
         raise ConflictError("You have already liked this post")
 
     try:
@@ -358,7 +358,7 @@ def like_post(user: AuthenticatedUser, post_id: str, client: Client) -> LikeResp
             raise ConflictError("You have already liked this post") from exc
         raise DatabaseError("Unable to like post") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise DatabaseError("Unable to like post")
     row = res.data[0]
     return LikeResponse(
@@ -382,7 +382,7 @@ def unlike_post(user: AuthenticatedUser, post_id: str, client: Client) -> None:
     except Exception as exc:
         raise DatabaseError("Unable to unlike post") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Like not found")
 
 

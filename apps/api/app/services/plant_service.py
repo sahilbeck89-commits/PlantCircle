@@ -50,6 +50,16 @@ def compute_watering_status(
 
 
 def to_plant_response(row: dict[str, Any], cooldown_hours: int) -> PlantResponse:
+    qr_token: str | None = None
+    qr_rel = row.get("plant_qr_codes")
+    if isinstance(qr_rel, dict):
+        if qr_rel.get("is_active", True):
+            qr_token = qr_rel.get("qr_token")
+    elif isinstance(qr_rel, list):
+        active_qr = next((q for q in qr_rel if q.get("is_active", True)), None)
+        if active_qr:
+            qr_token = active_qr.get("qr_token")
+
     return PlantResponse(
         id=str(row["id"]),
         user_id=str(row["user_id"]),
@@ -71,6 +81,7 @@ def to_plant_response(row: dict[str, Any], cooldown_hours: int) -> PlantResponse
             row.get("next_watering_at"),
             cooldown_hours,
         ),
+        qr_token=qr_token,
         created_at=parse_dt(row.get("created_at")),
         updated_at=parse_dt(row.get("updated_at")),
     )
@@ -124,7 +135,7 @@ def list_plants(
     try:
         res = (
             client.table("plants")
-            .select("*")
+            .select("*, plant_qr_codes(qr_token, is_active)")
             .order("created_at", desc=True)
             .execute()
         )
@@ -162,7 +173,7 @@ def get_plant(
     try:
         res = (
             client.table("plants")
-            .select("*")
+            .select("*, plant_qr_codes(qr_token, is_active)")
             .eq("id", plant_id)
             .maybe_single()
             .execute()
