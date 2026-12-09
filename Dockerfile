@@ -1,5 +1,5 @@
 # Stage 1: Build Next.js production bundle
-FROM node:20-slim AS web-builder
+FROM node:22-slim AS web-builder
 WORKDIR /app/apps/web
 
 COPY apps/web/package*.json ./
@@ -20,7 +20,7 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
 RUN npm run build
 
 # Stage 2: Production-only Node dependencies (excludes devDependencies)
-FROM node:20-slim AS web-prod-deps
+FROM node:22-slim AS web-prod-deps
 WORKDIR /app/apps/web
 COPY apps/web/package*.json ./
 RUN npm ci --omit=dev
@@ -35,8 +35,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy Node.js 20 runtime binary from official image
-COPY --from=node:20-slim /usr/local/bin/node /usr/local/bin/node
+# Copy Node.js 22 runtime binary from official image
+COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
 
 WORKDIR /app
 

@@ -8,9 +8,12 @@ envsubst '${PORT}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 uvicorn app.main:app --app-dir /app/apps/api --host 127.0.0.1 --port 8000 --workers 1 &
 API_PID=$!
 
-# Start Next.js frontend on internal loopback port 3000 with capped V8 heap
-NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=256}" \
-  /usr/local/bin/node /app/apps/web/node_modules/next/dist/bin/next start -p 3000 -H 127.0.0.1 &
+# Start Next.js frontend from /app/apps/web on internal loopback port 3000 with capped V8 heap
+(
+  cd /app/apps/web
+  exec env NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=256}" \
+    /usr/local/bin/node /app/apps/web/node_modules/next/dist/bin/next start -p 3000 -H 127.0.0.1
+) &
 WEB_PID=$!
 
 # Wait briefly for internal services before opening Nginx on public $PORT
