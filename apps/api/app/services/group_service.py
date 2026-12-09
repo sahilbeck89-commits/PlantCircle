@@ -1,4 +1,5 @@
 from typing import Any
+import uuid
 from supabase import Client
 
 from app.core.exceptions import (
@@ -56,7 +57,7 @@ def _require_group_admin(user: AuthenticatedUser, group_id: str, client: Client)
         logger.error("Failed checking group admin role: %s", type(exc).__name__)
         raise DatabaseError("Unable to verify group permissions") from exc
 
-    if not res.data or res.data.get("role") != "admin":
+    if not res or not res.data or res.data.get("role") != "admin":
         raise ForbiddenError("Only group admins can perform this action")
 
 
@@ -65,27 +66,24 @@ def create_group(
     payload: GroupCreate,
     client: Client,
 ) -> GroupResponse:
+    group_id = str(uuid.uuid4())
     try:
-        res = (
-            client.table("groups")
-            .insert(
-                {
-                    "name": payload.name.strip(),
-                    "description": payload.description,
-                    "cover_image": payload.cover_image,
-                    "created_by": user.id,
-                    "visibility": payload.visibility,
-                }
-            )
-            .execute()
-        )
+        client.table("groups").insert(
+            {
+                "id": group_id,
+                "name": payload.name.strip(),
+                "description": payload.description,
+                "cover_image": payload.cover_image,
+                "created_by": user.id,
+                "visibility": payload.visibility,
+            },
+            returning="minimal",
+        ).execute()
     except Exception as exc:
         logger.error("Failed creating group for user %s: %s", user.id, type(exc).__name__)
         raise DatabaseError("Unable to create group") from exc
 
-    if not res.data:
-        raise DatabaseError("Unable to create group")
-    return _to_group_response(res.data[0])
+    return get_group(group_id, client)
 
 
 def list_groups(client: Client) -> list[GroupResponse]:
@@ -111,7 +109,7 @@ def get_group(group_id: str, client: Client) -> GroupResponse:
         logger.error("Failed loading group %s: %s", group_id, type(exc).__name__)
         raise DatabaseError("Unable to load group") from exc
 
-    if not res.data:
+    if not res or not res.data:
         raise NotFoundError("Group not found")
     return _to_group_response(res.data)
 
@@ -179,7 +177,7 @@ def join_group(
     except Exception as exc:
         raise DatabaseError("Unable to check existing membership") from exc
 
-    if existing.data:
+    if existing and existing.data:
         raise ConflictError("You are already a member of this group")
 
     try:

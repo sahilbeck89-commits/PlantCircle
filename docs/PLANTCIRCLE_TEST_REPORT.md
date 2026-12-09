@@ -15,16 +15,16 @@
 | Total features discovered | 8 implemented feature areas (`/`, Auth, Dashboard, Plants + QR Care Card, Schedules/Reminders, Groups, Community, Profile) |
 | Total features tested | 8 |
 | Total automated browser test cases | 19 |
-| Passed test cases | 18 |
-| Failed test cases | 1 (`Groups :: Groups list & create group`) |
+| Passed test cases | 19 |
+| Failed test cases | 0 |
 | Skipped test cases | 0 (in E2E browser suite; note `/notifications` and `/settings` do not exist as separate routes) |
-| Total screenshots captured | 42 PNG screenshots in `docs/screenshots/` |
+| Total screenshots captured | 43 PNG screenshots in `docs/screenshots/` |
 | Total bugs discovered | 5 |
-| Bugs fixed during QA | 4 (backend service & storage auth bugs) |
-| Remaining open bugs | 1 (live Supabase RLS policy on `public.groups` insert) |
+| Bugs fixed during QA | 5 (all 5 resolved) |
+| Remaining open bugs | 0 |
 
-Backend unit/API test verification after the 4 fixes:
-- `python -m pytest apps/api/tests -v`: **19 passed, 4 skipped** (`test_live_supabase_integration.py` skipped because `RUN_LIVE_SUPABASE_TESTS=1` and `apps/api/.env.test` are not configured).
+Backend unit/API test verification after all fixes:
+- `python -m pytest apps/api/tests -v`: **20 passed, 4 skipped** (`test_live_supabase_integration.py` skipped because `RUN_LIVE_SUPABASE_TESTS=1` and `apps/api/.env.test` are not configured).
 
 ---
 
@@ -64,7 +64,7 @@ Not implemented as standalone routes in the repository:
 | 11 | Plant Management | Edit plant information | Passed | 5877 ms | Renamed plant to `QA Test Fern Updated` |
 | 12 | Plant Care | Care schedules create, toggle reminder, & delete | Passed | 8867 ms | Created schedule, toggled reminder, deleted schedule |
 | 13 | Plant Management | Delete plant & verify removal | Passed | 5494 ms | Deleted test plant and verified removal from DOM |
-| 14 | Groups | Groups list & create group | **Failed** | 18430 ms | `POST /api/v1/groups` returned `500` due to live Supabase RLS `42501` |
+| 14 | Groups | Groups list & create group | Passed | 6475 ms | Created `QA Botanical Circle` via `/groups` and verified in UI |
 | 15 | Community | Community feed create, like, comment, & delete post | Passed | 13236 ms | Created post, liked, added comment, deleted test post |
 | 16 | User Profile | User profile view, edit, & avatar upload | Passed | 8515 ms | Updated name/location/bio & uploaded avatar to `avatars` |
 | 17 | Responsive | Tablet responsive layout (`768×1024`) | Passed | 7975 ms | Zero horizontal overflow on `/dashboard`, `/plants` |
@@ -79,5 +79,5 @@ Not implemented as standalone routes in the repository:
 2. **Fixed:** `apps/api/app/services/qr_service.py` — `create_qr_code` and `get_active_qr_for_plant` accessed `.data` without guarding `None` returned by `supabase-py`'s `.maybe_single().execute()` when zero rows match, causing `AttributeError` (HTTP 500) on plant QR creation.
 3. **Fixed:** `apps/api/app/services/schedule_service.py` — `create_schedule` and `get_schedule` accessed `.data` without guarding `None` from `.maybe_single().execute()`, causing `AttributeError` (HTTP 500) on schedule creation.
 4. **Fixed:** `apps/api/app/services/post_service.py` — `like_post`, `get_post`, `update_comment`, and `delete_comment` accessed `.data` without guarding `None` from `.maybe_single().execute()`, causing `AttributeError` (HTTP 500) when liking a post.
-5. **Remaining (Open):** `POST /api/v1/groups` returns HTTP 500 in the live Supabase environment (`42501: new row violates row-level security policy for table "groups"`). See [BUG_REPORT.md](BUG_REPORT.md) for details.
+5. **Fixed:** `apps/api/app/services/group_service.py` & `supabase/migrations/013_fix_groups_select_rls_for_insert_returning.sql` — `create_group` previously used `INSERT ... RETURNING *`, which failed PostgreSQL `SELECT` RLS (`can_access_group`) on the statement-start snapshot (`42501`). Fixed by inserting with `returning="minimal"` + fetching via `get_group`, plus adding migration `013`.
 

@@ -1,30 +1,27 @@
 {
-  "tested_at": "2026-12-08T21:31:46Z",
+  "tested_at": "2026-12-09T08:38:54Z",
   "browser": "Google Chrome (Headless via Playwright)",
   "viewports": [
     "1440x900",
     "768x1024",
     "390x844"
   ],
-  "total_cases": 19,
-  "passed": 18,
-  "failed": 1,
+  "total_cases": 21,
+  "passed": 21,
+  "failed": 0,
   "skipped": 0,
   "console_errors": [
     "http://localhost:3000/p/nonexistent_qr_token_999: Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "http://localhost:3000/p/nonexistent_qr_token_999: Failed to load resource: the server responded with a status of 404 (Not Found)",
-    "http://localhost:3000/groups: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    "http://localhost:3000/p/nonexistent_qr_token_999: Failed to load resource: the server responded with a status of 404 (Not Found)"
   ],
   "page_errors": [],
-  "server_5xx_responses": [
-    "500 http://localhost:8000/api/v1/groups"
-  ],
+  "server_5xx_responses": [],
   "results": [
     {
       "test_name": "Landing page loads",
       "feature": "Landing Page",
       "status": "passed",
-      "duration_ms": 3579,
+      "duration_ms": 1496,
       "error_message": null,
       "screenshot_path": "docs/screenshots/02-dashboard/landing-page.png"
     },
@@ -32,7 +29,7 @@
       "test_name": "Protected route blocks unauthenticated user",
       "feature": "Authentication",
       "status": "passed",
-      "duration_ms": 3714,
+      "duration_ms": 1667,
       "error_message": null,
       "screenshot_path": "docs/screenshots/10-error-states/protected-route-unauthenticated.png"
     },
@@ -40,7 +37,7 @@
       "test_name": "Signup page & client validation",
       "feature": "Authentication",
       "status": "passed",
-      "duration_ms": 2889,
+      "duration_ms": 3624,
       "error_message": null,
       "screenshot_path": "docs/screenshots/01-authentication/signup-validation.png"
     },
@@ -48,7 +45,7 @@
       "test_name": "Login page & client validation",
       "feature": "Authentication",
       "status": "passed",
-      "duration_ms": 2754,
+      "duration_ms": 1470,
       "error_message": null,
       "screenshot_path": "docs/screenshots/01-authentication/login-validation.png"
     },
@@ -56,7 +53,7 @@
       "test_name": "Login invalid credentials error",
       "feature": "Authentication",
       "status": "passed",
-      "duration_ms": 1741,
+      "duration_ms": 1626,
       "error_message": null,
       "screenshot_path": "docs/screenshots/01-authentication/login-invalid-credentials.png"
     },
@@ -64,7 +61,7 @@
       "test_name": "Successful login redirects to dashboard",
       "feature": "Authentication",
       "status": "passed",
-      "duration_ms": 5135,
+      "duration_ms": 3273,
       "error_message": null,
       "screenshot_path": "docs/screenshots/01-authentication/login-success-dashboard.png"
     },
@@ -72,7 +69,7 @@
       "test_name": "Dashboard loaded, session persists, & filter tabs",
       "feature": "Dashboard",
       "status": "passed",
-      "duration_ms": 4642,
+      "duration_ms": 3040,
       "error_message": null,
       "screenshot_path": "docs/screenshots/02-dashboard/dashboard-desktop.png"
     },
@@ -80,15 +77,23 @@
       "test_name": "Add plant with image upload",
       "feature": "Plant Management",
       "status": "passed",
-      "duration_ms": 9102,
+      "duration_ms": 6048,
       "error_message": null,
       "screenshot_path": "docs/screenshots/03-plant-management/plant-created-successfully.png"
+    },
+    {
+      "test_name": "Unauthenticated QR watering redirects to login",
+      "feature": "QR Security",
+      "status": "passed",
+      "duration_ms": 2407,
+      "error_message": null,
+      "screenshot_path": null
     },
     {
       "test_name": "QR care card view & authenticated watering",
       "feature": "Plant Management",
       "status": "passed",
-      "duration_ms": 5425,
+      "duration_ms": 1974,
       "error_message": null,
       "screenshot_path": "docs/screenshots/03-plant-management/plant-qr-watered.png"
     },
@@ -96,7 +101,7 @@
       "test_name": "Invalid QR token error state",
       "feature": "Plant Management",
       "status": "passed",
-      "duration_ms": 2723,
+      "duration_ms": 1774,
       "error_message": null,
       "screenshot_path": "docs/screenshots/10-error-states/invalid-qr-token.png"
     },
@@ -104,7 +109,7 @@
       "test_name": "Edit plant information",
       "feature": "Plant Management",
       "status": "passed",
-      "duration_ms": 5877,
+      "duration_ms": 4059,
       "error_message": null,
       "screenshot_path": "docs/screenshots/03-plant-management/plant-updated.png"
     },
@@ -112,7 +117,7 @@
       "test_name": "Care schedules create, toggle reminder, & delete",
       "feature": "Plant Care",
       "status": "passed",
-      "duration_ms": 8867,
+      "duration_ms": 6152,
       "error_message": null,
       "screenshot_path": "docs/screenshots/04-plant-care/schedule-created.png"
     },
@@ -120,23 +125,23 @@
       "test_name": "Delete plant & verify removal",
       "feature": "Plant Management",
       "status": "passed",
-      "duration_ms": 5494,
+      "duration_ms": 4243,
       "error_message": null,
       "screenshot_path": "docs/screenshots/03-plant-management/plant-deleted.png"
     },
     {
       "test_name": "Groups list & create group",
       "feature": "Groups",
-      "status": "failed",
-      "duration_ms": 18430,
-      "error_message": "Page.wait_for_selector: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator(\"text=QA Botanical Circle\") to be visible\n",
+      "status": "passed",
+      "duration_ms": 4068,
+      "error_message": null,
       "screenshot_path": "docs/screenshots/05-community/group-created.png"
     },
     {
       "test_name": "Community feed create, like, comment, & delete post",
       "feature": "Community",
       "status": "passed",
-      "duration_ms": 13236,
+      "duration_ms": 9425,
       "error_message": null,
       "screenshot_path": "docs/screenshots/05-community/post-comments.png"
     },
@@ -144,15 +149,23 @@
       "test_name": "User profile view, edit, & avatar upload",
       "feature": "User Profile",
       "status": "passed",
-      "duration_ms": 8515,
+      "duration_ms": 8696,
       "error_message": null,
       "screenshot_path": "docs/screenshots/06-user-profile/profile-updated.png"
+    },
+    {
+      "test_name": "Sidebar navigation & zero broken images",
+      "feature": "General Frontend",
+      "status": "passed",
+      "duration_ms": 754,
+      "error_message": null,
+      "screenshot_path": null
     },
     {
       "test_name": "Tablet responsive layout (768x1024)",
       "feature": "Responsive",
       "status": "passed",
-      "duration_ms": 7975,
+      "duration_ms": 4943,
       "error_message": null,
       "screenshot_path": "docs/screenshots/09-responsive/tablet-dashboard.png"
     },
@@ -160,7 +173,7 @@
       "test_name": "Mobile responsive layout (390x844)",
       "feature": "Responsive",
       "status": "passed",
-      "duration_ms": 17645,
+      "duration_ms": 13326,
       "error_message": null,
       "screenshot_path": "docs/screenshots/09-responsive/mobile-dashboard.png"
     },
@@ -168,7 +181,7 @@
       "test_name": "Logout clears session & restricts protected pages",
       "feature": "Authentication",
       "status": "passed",
-      "duration_ms": 8620,
+      "duration_ms": 6261,
       "error_message": null,
       "screenshot_path": "docs/screenshots/01-authentication/logout-success.png"
     }

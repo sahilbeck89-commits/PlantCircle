@@ -35,13 +35,11 @@
 
 ## BUG-005: Group Creation Fails with HTTP 500 (`42501` RLS Policy Violation)
 - **Severity:** High
-- **Status:** Open (Live Supabase Database RLS)
+- **Status:** Fixed
 - **Affected Endpoint:** `POST /api/v1/groups` (`/groups` page)
-- **Reproduction Steps:**
-  1. Sign in as an authenticated user.
-  2. Navigate to `/groups`.
-  3. Click `Create group`, fill name and description, and submit.
-  4. Observe `POST /api/v1/groups` returning `500 Internal Server Error` (`APIError: 42501: new row violates row-level security policy for table "groups"`).
-- **Root Cause:** The live Supabase database rejects `INSERT` into `public.groups` under RLS policy `42501` even when `created_by = auth.uid()`, indicating the live database's `groups` RLS policy or trigger differs from or has not been aligned with `supabase/migrations/008_enable_rls.sql`.
-- **Recommended Fix:** Inspect and re-apply the `groups` `INSERT`/`SELECT` RLS policies (`008_enable_rls.sql` lines 265–274) in the Supabase SQL editor with owner privileges. (Not modified during QA per production database safety rules.)
+- **Root Cause:** During `INSERT INTO public.groups (...) VALUES (...) RETURNING *`, PostgreSQL evaluated the `SELECT` RLS policy (`public.can_access_group(id, auth.uid())`) using the statement-start snapshot, before the newly inserted row was visible to the `STABLE` subquery inside `can_access_group`. That caused `SELECT` RLS to return `false` during `RETURNING *` and raise `42501: new row violates row-level security policy for table "groups"`.
+- **Resolution:**
+  1. Updated `create_group` in `apps/api/app/services/group_service.py` to generate a UUID primary key, insert with `returning="minimal"`, and immediately fetch the created row via `get_group(group_id, client)` (preserving all `INSERT` `WITH CHECK` and `SELECT` RLS checks).
+  2. Added `supabase/migrations/013_fix_groups_select_rls_for_insert_returning.sql` to update the `public.groups` `SELECT` policy to `using (created_by = auth.uid() or public.can_access_group(id, auth.uid()))` so direct `INSERT ... RETURNING *` also succeeds without weakening RLS.
+  3. Added `test_group_creation_security_controls` in `apps/api/tests/test_phase3_groups.py` and verified `19/19` E2E browser tests passing (including live group creation).
 

@@ -485,3 +485,20 @@ def test_plants_crud_and_care_logs(client: TestClient) -> None:
         ).status_code
         == 204
     )
+
+
+def test_qr_watering_rejects_invalid_jwt_and_spoofed_user_id(client: TestClient) -> None:
+    # Invalid / expired JWT is rejected with 401
+    invalid_res = client.post(
+        "/api/v1/qr/qr_monstera_active/water",
+        headers={"Authorization": "Bearer expired-or-invalid-token"},
+    )
+    assert invalid_res.status_code == 401
+
+    # Client-supplied user_id / owner_id is rejected by extra="forbid" -> 422
+    spoofed_res = client.post(
+        "/api/v1/qr/qr_monstera_active/water",
+        headers={"Authorization": "Bearer token-owner"},
+        json={"notes": "Watered", "user_id": "user-outsider"},
+    )
+    assert spoofed_res.status_code == 422

@@ -27,7 +27,7 @@ class FakeGroupQuery:
         self._op = "select"
         return self
 
-    def insert(self, payload: dict[str, Any]) -> "FakeGroupQuery":
+    def insert(self, payload: dict[str, Any], **_kwargs: Any) -> "FakeGroupQuery":
         self._op = "insert"
         self._payload = payload
         return self
@@ -256,4 +256,64 @@ def test_private_group_access_and_unauthorized_admin_ops(client: TestClient) -> 
     )
     assert promoted.status_code == 200
     assert promoted.json()["role"] == "admin"
+
+
+def test_group_creation_security_controls(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = create_app()
+    store: dict[str, list[dict[str, Any]]] = {"groups": [], "group_members": []}
+
+    def fake_verify_token(token: str) -> SimpleNamespace:
+        if token == "token-user-a":
+            return SimpleNamespace(
+                id="user-a",
+                email="a@example.com",
+                role="authenticated",
+                access_token=token,
+            )
+        from app.core.exceptions import UnauthorizedError
+
+        raise UnauthorizedError("Invalid token")
+
+    monkeypatch.setattr("app.core.dependencies.verify_supabase_token", fake_verify_token)
+    monkeypatch.setattr(
+        "app.core.dependencies.create_user_supabase_client",
+        lambda token: FakeSupabaseClient(store, "user-a"),
+    )
+
+    client = TestClient(app)
+
+    # 1. Unauthenticated user cannot create a group -> 401
+    unauth = client.post("/api/v1/groups", json={"name": "Unauth Group", "visibility": "public"})
+    assert unauth.status_code == 401
+
+    # 2. Invalid JWT cannot create a group -> 401
+    invalid_jwt = client.post(
+        "/api/v1/groups",
+        headers={"Authorization": "Bearer invalid-token"},
+        json={"name": "Invalid JWT Group", "visibility": "public"},
+    )
+    assert invalid_jwt.status_code == 401
+
+    # 3. Manipulated created_by in payload is rejected -> 422 (extra="forbid")
+    spoofed = client.post(
+        "/api/v1/groups",
+        headers={"Authorization": "Bearer token-user-a"},
+        json={
+            "name": "Spoofed Group",
+            "visibility": "public",
+            "created_by": "user-victim",
+        },
+    )
+    assert spoofed.status_code == 422
+    assert len(store["groups"]) == 0
+
+    # 4. Valid authenticated request sets created_by from verified JWT sub
+    valid = client.post(
+        "/api/v1/groups",
+        headers={"Authorization": "Bearer token-user-a"},
+        json={"name": "Legit Group", "visibility": "public"},
+    )
+    assert valid.status_code == 201
+    assert valid.json()["created_by"] == "user-a"
+
 

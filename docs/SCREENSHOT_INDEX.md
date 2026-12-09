@@ -1,6 +1,6 @@
 # PlantCircle — Screenshot Index
 
-All 42 screenshots were captured from the live local application (`http://localhost:3000` + `http://127.0.0.1:8000` + Supabase) using Google Chrome via Playwright during automated end-to-end testing on `2026-12-09`.
+All 43 screenshots were captured from the live local application (`http://localhost:3000` + `http://127.0.0.1:8000` + Supabase) using Google Chrome via Playwright during automated end-to-end testing on `2026-12-09`.
 
 | Feature | Screenshot | Test Status | Description |
 | --- | --- | --- | --- |
@@ -27,7 +27,8 @@ All 42 screenshots were captured from the live local application (`http://localh
 | Plant Care | [schedule-created.png](screenshots/04-plant-care/schedule-created.png) | Passed | Created watering schedule displayed in `/schedules` |
 | Plant Care | [schedule-reminder-toggled.png](screenshots/04-plant-care/schedule-reminder-toggled.png) | Passed | Schedule after toggling reminder notification |
 | Plant Care | [schedule-deleted.png](screenshots/04-plant-care/schedule-deleted.png) | Passed | `/schedules` after deleting test schedule |
-| Groups | [groups-list.png](screenshots/05-community/groups-list.png) | Failed (create) | `/groups` page rendered; group creation failed with 500 RLS error |
+| Groups | [groups-list.png](screenshots/05-community/groups-list.png) | Passed | Initial `/groups` page |
+| Groups | [group-created.png](screenshots/05-community/group-created.png) | Passed | Newly created `QA Botanical Circle` group rendered in `/groups` |
 | Community | [community-feed.png](screenshots/05-community/community-feed.png) | Passed | Initial `/community` feed |
 | Community | [create-post-form.png](screenshots/05-community/create-post-form.png) | Passed | New post composer filled on `/community` |
 | Community | [post-created.png](screenshots/05-community/post-created.png) | Passed | `QA Community Care Tip` visible in feed |
