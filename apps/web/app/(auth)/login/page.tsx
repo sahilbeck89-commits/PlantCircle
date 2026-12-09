@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, AlertCircle, ArrowRight } from "lucide-react";
@@ -8,14 +8,8 @@ import { PlantCircleLogo } from "@/components/shared/PlantCircleLogo";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { loginUser } from "@/lib/data";
-
-function safeRedirectPath(rawNext: string | null): string {
-  if (rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")) {
-    return rawNext;
-  }
-  return "/dashboard";
-}
+import { safeRedirectPath } from "@/lib/auth-helpers";
+import { loginUser, resendConfirmationEmail } from "@/lib/data";
 
 function LoginForm() {
   const router = useRouter();
@@ -28,10 +22,23 @@ function LoginForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [emailNotConfirmed, setEmailNotConfirmed] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendNotice, setResendNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isLoading) return;
     setError(null);
+    setEmailNotConfirmed(false);
+    setResendNotice(null);
 
     if (!email.trim() || !email.includes("@")) {
       setError("Please enter a valid email address.");
@@ -47,12 +54,33 @@ function LoginForm() {
     try {
       const response = await loginUser({ email, password, rememberMe });
       if (!response.success) {
+        setEmailNotConfirmed(Boolean(response.emailNotConfirmed));
         setError(response.error ?? "Unable to sign in.");
         return;
       }
       router.push(nextPath);
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  async function handleResendConfirmation() {
+    if (isResending || resendCooldown > 0) return;
+    setError(null);
+    setResendNotice(null);
+    setIsResending(true);
+    try {
+      const res = await resendConfirmationEmail(email, nextPath);
+      if (!res.success) {
+        setError(res.error ?? "Unable to resend confirmation email.");
+        return;
+      }
+      setResendNotice(
+        res.message ?? "Confirmation email sent. Please check your inbox and spam folder."
+      );
+      setResendCooldown(30);
+    } finally {
+      setIsResending(false);
     }
   }
 
@@ -75,10 +103,37 @@ function LoginForm() {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-[12px] border border-[#F0CFC4] bg-[#FDF2EE] p-3.5 text-sm text-[#9A4026]"
+              className="space-y-2.5 rounded-[12px] border border-[#F0CFC4] bg-[#FDF2EE] p-3.5 text-sm text-[#9A4026]"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{error}</span>
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+              {emailNotConfirmed && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isResending || resendCooldown > 0}
+                  onClick={handleResendConfirmation}
+                  className="w-full"
+                >
+                  {isResending
+                    ? "Sending confirmation email..."
+                    : resendCooldown > 0
+                    ? `Resend available in ${resendCooldown}s`
+                    : "Resend confirmation email"}
+                </Button>
+              )}
+            </div>
+          )}
+
+          {resendNotice && (
+            <div
+              role="status"
+              className="rounded-[12px] border border-[#A8BFA3] bg-[#EBF2EC] p-3.5 text-sm text-[#245C43]"
+            >
+              {resendNotice}
             </div>
           )}
 

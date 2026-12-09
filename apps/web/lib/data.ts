@@ -8,12 +8,19 @@ import {
   Plant,
   PostComment,
   PostType,
+  ResendConfirmationResponse,
   ScheduleCareType,
   User,
   WateringResult,
   WateringStatus,
 } from "@/types";
 import { ApiError, apiRequest, getAccessToken } from "./api-client";
+import {
+  formatAuthError,
+  getAuthRedirectUrl,
+  isEmailNotConfirmedError,
+  logSanitizedAuthDiagnostic,
+} from "./auth-helpers";
 import {
   MOCK_CURRENT_USER,
   MOCK_GROUPS,
@@ -440,9 +447,14 @@ export async function loginUser(
   });
 
   if (error || !data.user) {
+    const authErr = error as { message?: string; code?: string; status?: number } | null;
+    logSanitizedAuthDiagnostic("auth.signInWithPassword", authErr);
     return {
       success: false,
-      error: error?.message || "Invalid email or password.",
+      emailNotConfirmed: isEmailNotConfirmedError(authErr),
+      error: formatAuthError(authErr, "Invalid email or password."),
+      errorCode: authErr?.code,
+      errorStatus: authErr?.status,
     };
   }
 
@@ -495,18 +507,26 @@ export async function signupUser(
     password: credentials.password,
     options: {
       data: { full_name: credentials.name.trim() },
+      emailRedirectTo: getAuthRedirectUrl(credentials.nextPath),
     },
   });
 
   if (error || !data.user) {
+    const authErr = error as { message?: string; code?: string; status?: number } | null;
+    logSanitizedAuthDiagnostic("auth.signUp", authErr);
     return {
       success: false,
-      error: error?.message || "Unable to create account.",
+      error: formatAuthError(authErr, "Unable to create account."),
+      errorCode: authErr?.code,
+      errorStatus: authErr?.status,
     };
   }
 
+  const requiresEmailConfirmation = !data.session;
+
   return {
     success: true,
+    requiresEmailConfirmation,
     user: {
       id: data.user.id,
       name: credentials.name.trim(),
@@ -520,6 +540,50 @@ export async function signupUser(
         .slice(0, 2)
         .toUpperCase(),
     },
+  };
+}
+
+export async function resendConfirmationEmail(
+  email: string,
+  nextPath?: string
+): Promise<ResendConfirmationResponse> {
+  const trimmedEmail = email.trim();
+  if (!trimmedEmail || !trimmedEmail.includes("@")) {
+    return {
+      success: false,
+      error: "Please enter a valid email address.",
+    };
+  }
+
+  if (!isSupabaseConfigured) {
+    return {
+      success: false,
+      error: "Supabase is not configured in apps/web/.env.local.",
+    };
+  }
+
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: trimmedEmail,
+    options: {
+      emailRedirectTo: getAuthRedirectUrl(nextPath),
+    },
+  });
+
+  if (error) {
+    const authErr = error as { message?: string; code?: string; status?: number };
+    logSanitizedAuthDiagnostic("auth.resend", authErr);
+    return {
+      success: false,
+      error: formatAuthError(authErr, "Unable to resend confirmation email."),
+    };
+  }
+
+  return {
+    success: true,
+    message:
+      "If an unconfirmed account exists for this email, a confirmation link has been sent. Please check your inbox and spam folder.",
   };
 }
 

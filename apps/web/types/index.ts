@@ -80,11 +80,22 @@ export interface AuthCredentials {
   password: string;
   name?: string;
   rememberMe?: boolean;
+  nextPath?: string;
 }
 
 export interface AuthResponse {
   success: boolean;
   user?: User;
+  requiresEmailConfirmation?: boolean;
+  emailNotConfirmed?: boolean;
+  error?: string;
+  errorCode?: string;
+  errorStatus?: number;
+}
+
+export interface ResendConfirmationResponse {
+  success: boolean;
+  message?: string;
   error?: string;
 }
 

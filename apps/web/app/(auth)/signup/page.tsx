@@ -1,21 +1,15 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, AlertCircle, ArrowRight } from "lucide-react";
+import { Eye, EyeOff, AlertCircle, ArrowRight, MailCheck } from "lucide-react";
 import { PlantCircleLogo } from "@/components/shared/PlantCircleLogo";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { signupUser } from "@/lib/data";
-
-function safeRedirectPath(rawNext: string | null): string {
-  if (rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")) {
-    return rawNext;
-  }
-  return "/dashboard";
-}
+import { safeRedirectPath } from "@/lib/auth-helpers";
+import { resendConfirmationEmail, signupUser } from "@/lib/data";
 
 function SignupForm() {
   const router = useRouter();
@@ -28,10 +22,22 @@ function SignupForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [pendingConfirmation, setPendingConfirmation] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendNotice, setResendNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isLoading) return;
     setError(null);
+    setResendNotice(null);
 
     if (!name.trim()) {
       setError("Please enter your full name.");
@@ -50,15 +56,120 @@ function SignupForm() {
 
     setIsLoading(true);
     try {
-      const response = await signupUser({ name, email, password });
+      const response = await signupUser({ name, email, password, nextPath });
       if (!response.success) {
         setError(response.error ?? "Unable to create account.");
+        return;
+      }
+      if (response.requiresEmailConfirmation) {
+        setPendingConfirmation(true);
+        setResendCooldown(30);
         return;
       }
       router.push(nextPath);
     } finally {
       setIsLoading(false);
     }
+  }
+
+  async function handleResend() {
+    if (isResending || resendCooldown > 0) return;
+    setError(null);
+    setResendNotice(null);
+    setIsResending(true);
+    try {
+      const res = await resendConfirmationEmail(email, nextPath);
+      if (!res.success) {
+        setError(res.error ?? "Unable to resend confirmation email.");
+        return;
+      }
+      setResendNotice(
+        res.message ?? "Confirmation email sent. Please check your inbox and spam folder."
+      );
+      setResendCooldown(30);
+    } finally {
+      setIsResending(false);
+    }
+  }
+
+  if (pendingConfirmation) {
+    return (
+      <div className="mx-auto w-full max-w-md space-y-8">
+        <div className="flex flex-col items-center text-center space-y-3">
+          <PlantCircleLogo href="/" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EBF2EC] text-[#245C43]">
+            <MailCheck className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-medium tracking-tight text-[#26352B]">
+              Verify your PlantCircle account
+            </h1>
+            <p className="text-sm text-[#5A6B5F]">
+              We&apos;ve sent a confirmation link to your email address.
+            </p>
+            {email.trim() && (
+              <p className="inline-block rounded-full bg-[#EBF2EC] px-3 py-1 text-xs font-medium text-[#245C43]">
+                {email.trim()}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <Card elevation="floating" className="p-6 sm:p-8 rounded-[18px] space-y-5">
+          <ol className="space-y-2 text-sm text-[#26352B] list-decimal list-inside">
+            <li>Open your Gmail inbox.</li>
+            <li>Find the PlantCircle confirmation email.</li>
+            <li>Click &ldquo;Confirm your email&rdquo;.</li>
+            <li>You&apos;ll automatically return to PlantCircle.</li>
+          </ol>
+
+          <p className="text-xs text-[#5A6B5F]">
+            Don&apos;t see it? Check your spam or promotions folder, or request a new link below.
+          </p>
+
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-[12px] border border-[#F0CFC4] bg-[#FDF2EE] p-3.5 text-sm text-[#9A4026]"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {resendNotice && (
+            <div
+              role="status"
+              className="rounded-[12px] border border-[#A8BFA3] bg-[#EBF2EC] p-3.5 text-sm text-[#245C43]"
+            >
+              {resendNotice}
+            </div>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={isResending || resendCooldown > 0}
+            onClick={handleResend}
+            className="w-full"
+          >
+            {isResending
+              ? "Sending confirmation email..."
+              : resendCooldown > 0
+              ? `Resend available in ${resendCooldown}s`
+              : "Resend confirmation email"}
+          </Button>
+
+          <Link
+            href={nextPath !== "/dashboard" ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"}
+            className="block text-center text-sm font-medium text-[#245C43] hover:underline"
+          >
+            Back to login
+          </Link>
+        </Card>
+      </div>
+    );
   }
 
   return (
